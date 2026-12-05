@@ -72,11 +72,15 @@ enum SystemState {
   STATE_SETTEMP,
   STATE_SLEEP,
   STATE_MENU,
+  STATE_GAME_MAP,
+  STATE_GAME_BATTLE,
+  STATE_GAME_OVER,
+  STATE_GAME_WIN,
 };
 
 static SystemState currentState = STATE_MAIN;
 
-static int menuSelection = 0; // 0: Main, 1: Set Time, 2: Set Temp, 3: Sleep
+static int menuSelection = 0; // 0: Main, 1: Set Time, 2: Set Temp, 3: Sleep, 4: Play Game
 static int tempSelection = 0; // 0: Fahrenheit, 1: Celsius
 
 // RTC configuration variables
@@ -502,10 +506,10 @@ void loop() {
     case STATE_MENU:
       if (btn == BTN_UP_LEFT) {
         menuSelection--;
-        if (menuSelection < 0) menuSelection = 3;
+        if (menuSelection < 0) menuSelection = 4;
       } else if (btn == BTN_DOWN_RIGHT) {
         menuSelection++;
-        if (menuSelection > 3) menuSelection = 0;
+        if (menuSelection > 4) menuSelection = 0;
       } else if (btn == BTN_YES) {
         if (menuSelection == 0) {
           currentState = STATE_MAIN;
@@ -525,6 +529,9 @@ void loop() {
           currentState = STATE_SETTEMP;
         } else if (menuSelection == 3) {
           currentState = STATE_SLEEP;
+        } else if (menuSelection == 4) {
+          gameInitRun();
+          currentState = STATE_GAME_MAP;
         }
       } else if (btn == BTN_CANCEL) {
         currentState = STATE_MAIN;
@@ -587,6 +594,19 @@ void loop() {
       }
       break;
 
+    case STATE_GAME_MAP:
+      if (btn >= 0) gameMapInput((uint8_t)btn);
+      break;
+
+    case STATE_GAME_BATTLE:
+      if (btn >= 0) gameBattleInput((uint8_t)btn);
+      break;
+
+    case STATE_GAME_OVER:
+    case STATE_GAME_WIN:
+      if (btn == BTN_YES) currentState = STATE_MENU;
+      break;
+
     case STATE_SLEEP:
       // Sleep state entry is handled by enterSleepMode()
       break;
@@ -605,6 +625,18 @@ void loop() {
       break;
     case STATE_SETTEMP:
       showSetTempScreen();
+      break;
+    case STATE_GAME_MAP:
+      gameDrawMap();
+      break;
+    case STATE_GAME_BATTLE:
+      gameDrawBattle();
+      break;
+    case STATE_GAME_OVER:
+      gameDrawOver();
+      break;
+    case STATE_GAME_WIN:
+      gameDrawWin();
       break;
     case STATE_SLEEP:
       enterSleepMode();
@@ -702,6 +734,9 @@ void showMenuScreen() {
 
   display.print(menuSelection == 3 ? F("> ") : F("  "));
   display.println(F("4. Sleep Mode"));
+
+  display.print(menuSelection == 4 ? F("> ") : F("  "));
+  display.println(F("5. Play Game"));
 }
 
 void showSetTimeScreen() {
